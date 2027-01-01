@@ -1,7 +1,7 @@
 name: On Demand Preview Releases for PR
 # Avoid running for documentation-only or workflow-only changes.
 on:
-  pull_request_target:
+  pull_request:
     paths-ignore:
       - '*.md'
       - '**/*.md'
@@ -24,6 +24,7 @@ jobs:
     if: |
         github.event.pull_request.draft == false
         && (github.repository_owner == 'Acode-Foundation'
+        && github.event.pull_request.head.repo.full_name == github.repository
         && (!contains(github.event.pull_request.labels.*.name, 'DO NOT PREVIEW RELEASE') 
         && (contains(github.event.pull_request.labels.*.name, 'Bypass check - PREVIEW RELEASE') 
         || contains(github.event.pull_request.labels.*.name, 'CI: RUN ON-DEMAND PREVIEW RELEASES')))

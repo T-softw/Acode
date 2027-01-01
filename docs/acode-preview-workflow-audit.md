@@ -4,8 +4,8 @@ Target: `.github/workflows/on-demand-preview-releases-PR.yml`
 
 ## Verified behavior
 
-- The workflow listens for labeled and synchronized pull requests through `pull_request_target`.
-- It skips documentation-only and `.github`-only changes, and requires a non-draft pull request in the `Acode-Foundation` organization with a preview label and no opt-out label.
+- The workflow listens for labeled and synchronized pull requests through `pull_request`, avoiding GitHub's default restrictions on `pull_request_target` in public repositories.
+- It skips documentation-only and `.github`-only changes, and requires a non-draft, same-repository pull request in the `Acode-Foundation` organization with a preview label and no opt-out label. Fork pull requests are skipped for write operations.
 - The previous reusable-workflow call passed inherited secrets and built the pull-request revision. That privileged build path has been removed.
 - The workflow now only removes the manual trigger label and posts a comment explaining that preview builds are disabled. It does not check out or build pull-request code.
 - The action that posts the comment is pinned to an immutable commit. Permissions are limited to pull-request and issue updates.
