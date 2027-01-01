@@ -1,17 +1,16 @@
 name: On Demand Preview Releases for PR
-#  avoids paths like .md, and anything in .github folder
+# Avoid running for documentation-only or workflow-only changes.
 on:
   pull_request_target:
     paths-ignore:
-      - '!*.md'
-#      - '.github/**'
+      - '*.md'
+      - '**/*.md'
+      - '.github/**'
     types: [labeled, synchronize]
 
-# defined at workflow-level as the workflow, Requires these permissions to function.
+# This workflow only updates PR labels and comments; it does not build PR code.
 permissions:
-  contents: write
   pull-requests: write
-  # All Pull Requests are issues, but not all issues are Pull Requests (like GitHub says 🙃)
   issues: write
 
 concurrency:
@@ -21,7 +20,7 @@ concurrency:
 
 jobs:
   job_trigger:
-    name: Trigger Preview Release (if conditions met)
+    name: Report Preview Build Status (if conditions met)
     if: |
         github.event.pull_request.draft == false
         && (github.repository_owner == 'Acode-Foundation'
@@ -33,15 +32,6 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-        with:
-          clean: false
-          fetch-depth: 0
-          persist-credentials: false
-          # Checkout pull request HEAD commit instead of merge commit
-          ref: ${{ github.event.pull_request.head.sha }}
-
       - name: Remove Manually added PR Label
         if: |
           contains(github.event.pull_request.labels.*.name, 'CI: RUN ON-DEMAND PREVIEW RELEASES')
@@ -53,53 +43,15 @@ jobs:
            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Add comment to PR
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           hide_and_recreate: true
           hide_classify: "OUTDATED"
           header: on-demand-build-status
           message: |
-            ⚒️ Starting a workflow to build, Your On-Demand Preview Release/build for ${{ github.event.pull_request.html_url || github.event.pull_request.url }}.
+            ⚠️ On-demand preview builds are disabled for ${{ github.event.pull_request.html_url || github.event.pull_request.url }}.
             
-            status: **\`🟡 in_progress\`**
-            
-            Kindly wait, this message may be updated with success or failure status.
-            
-            For Owners: Please [Click here to view that github actions](https://github.com/${{ github.repository}}/actions/runs/${{ github.run_id }})/
+            PR code is not built in the privileged pull-request workflow. Preview builds will return after a secret-free, isolated build path is available.
 
         env:
-          PR: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  trigger_builder:
-      needs: job_trigger
-      secrets: inherit
-      uses: Acode-Foundation/acode/.github/workflows/nightly-build.yml@main
-      with:
-        is_PR: true
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        skip_tagging_and_releases: true
-
-  update_Last_Comment:
-      needs: [job_trigger,trigger_builder]
-      runs-on: ubuntu-latest
-      if: ${{ github.repository_owner == 'Acode-Foundation' && always() && contains(fromJSON('["failure","cancelled"]'), needs.trigger_builder.result) }}
-      steps:
-#        - name: Checkout code
-#          uses: actions/checkout@v4
-#          with:
-#            clean: false
-#            fetch-depth: 0
-
-        - name: Update Last Comment by bot (if Workflow Triggering failed)
-          uses: marocchino/sticky-pull-request-comment@v3
-          with:
-             hide_and_recreate: true
-             hide_classify: "OUTDATED"
-             header: on-demand-build-status
-             message: |
-                   🔴 (Workflow Trigger stopped), Your On-Demand Preview Release/build for ${{ github.event.pull_request.html_url || github.event.pull_request.url }}.
-                   status: **${{ needs.trigger_builder.result || 'failure'}}**         
-               
-                   ---
-                   For Owners: Please [Click here to view that github actions](https://github.com/${{ github.repository}}/actions/runs/${{ github.run_id }})

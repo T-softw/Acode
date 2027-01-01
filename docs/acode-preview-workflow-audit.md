@@ -1,11 +1,17 @@
-# T-softw/Acode Preview Workflow Audit Note
+# Acode Preview Workflow Audit
 
-- Target workflow: `.github/workflows/on-demand-preview-releases-PR.yml`
-- Observed status on `T-softw/Acode`: `0 workflow runs` ("This workflow has no runs yet").
-- Direct raw YAML inspection returned `PERMISSION_DENIED`; exact `on:` types, `if:` conditions, and `permissions:` must be verified from a local checkout or authenticated `gh api` call.
-- Upstream reference context: `Acode-Foundation/Acode` uses `pull_request_target` with preview release / builder / comment-update jobs, and GitHub's `pull_request_target` restrictions on public repositories (starting November 2, 2026) can affect fork execution.
+Target: `.github/workflows/on-demand-preview-releases-PR.yml`
 
-## Pre-push checks
-- Confirm `permissions:` are least-privilege per job.
-- Confirm third-party actions are pinned to commit SHAs.
-- Add `workflow_dispatch` with explicit inputs if manual fork testing is needed.
+## Verified behavior
+
+- The workflow listens for labeled and synchronized pull requests through `pull_request_target`.
+- It skips documentation-only and `.github`-only changes, and requires a non-draft pull request in the `Acode-Foundation` organization with a preview label and no opt-out label.
+- The previous reusable-workflow call passed inherited secrets and built the pull-request revision. That privileged build path has been removed.
+- The workflow now only removes the manual trigger label and posts a comment explaining that preview builds are disabled. It does not check out or build pull-request code.
+- The action that posts the comment is pinned to an immutable commit. Permissions are limited to pull-request and issue updates.
+
+## Remaining work
+
+- Restore preview builds only after they can build untrusted revisions without signing secrets or write-capable credentials.
+- Keep third-party actions pinned to reviewed commit SHAs.
+- Validate the event filters and permissions whenever the workflow changes.
