@@ -1,0 +1,37 @@
+name: Security Alignment Check
+
+on:
+  pull_request:
+    paths:
+      - "SECURITY.md"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+      - "docs/acode-preview-workflow-audit.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-docs-and-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Check required security files exist
+        run: |
+          test -f SECURITY.md
+          test -f docs/acode-preview-workflow-audit.md
+
+      - name: Test workflow security checker
+        run: python3 .github/scripts/test-check-workflow-security.py
+
+      - name: Validate changed workflow permissions and action pins
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check-workflow-security.py "$BASE_SHA" "$HEAD_SHA"
