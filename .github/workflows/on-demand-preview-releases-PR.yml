@@ -6,7 +6,7 @@ on:
       - '*.md'
       - '**/*.md'
       - '.github/**'
-    types: [labeled, synchronize]
+    types: [opened, reopened, labeled, synchronize]
 
 # This workflow only updates PR labels and comments; it does not build PR code.
 permissions:
@@ -23,12 +23,10 @@ jobs:
     name: Report Preview Build Status (if conditions met)
     if: |
         github.event.pull_request.draft == false
-        && (github.repository_owner == 'Acode-Foundation'
         && github.event.pull_request.head.repo.full_name == github.repository
-        && (!contains(github.event.pull_request.labels.*.name, 'DO NOT PREVIEW RELEASE') 
-        && (contains(github.event.pull_request.labels.*.name, 'Bypass check - PREVIEW RELEASE') 
+        && (!contains(github.event.pull_request.labels.*.name, 'DO NOT PREVIEW RELEASE')
+        && (contains(github.event.pull_request.labels.*.name, 'Bypass check - PREVIEW RELEASE')
         || contains(github.event.pull_request.labels.*.name, 'CI: RUN ON-DEMAND PREVIEW RELEASES')))
-        )
 
     runs-on: ubuntu-latest
 
@@ -37,7 +35,7 @@ jobs:
         if: |
           contains(github.event.pull_request.labels.*.name, 'CI: RUN ON-DEMAND PREVIEW RELEASES')
 
-        run: gh pr edit $PR --remove-label "$labels"
+        run: gh pr edit "$PR" --remove-label "$labels"
         env:
            PR: ${{ github.event.pull_request.number }}
            labels: 'CI: RUN ON-DEMAND PREVIEW RELEASES'
@@ -51,7 +49,7 @@ jobs:
           header: on-demand-build-status
           message: |
             ⚠️ On-demand preview builds are disabled for ${{ github.event.pull_request.html_url || github.event.pull_request.url }}.
-            
+
             PR code is not built in the privileged pull-request workflow. Preview builds will return after a secret-free, isolated build path is available.
 
         env:
